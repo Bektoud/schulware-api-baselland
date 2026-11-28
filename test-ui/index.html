@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SchulwareAPI Baselland – WebUI</title>
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #263348;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.1rem; }
+    .brand img { width: 32px; height: 32px; }
+    .container { max-width: 1100px; margin: 24px auto; padding: 0 16px 48px; display: grid; gap: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .card h2 { margin: 0 0 12px; font-size: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 200px; }
+    label { font-size: 0.85rem; color: var(--muted); }
+    input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      width: 100%;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); }
+    button.secondary:hover { background: #31415a; }
+    .badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+    .badge.ok { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .badge.warn { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+    .tab-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; font-size: 0.88rem; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .status-msg { margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; display: none; }
+    .status-msg.show { display: block; }
+    .status-msg.ok { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .status-msg.err { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .status-msg.info { background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .grade-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-weight: 700; background: var(--surface-2); }
+    .grade-pill.good { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .grade-pill.bad { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 0.82rem; color: #cbd5e1; max-height: 420px; }
+    .table-wrap { overflow-x: auto; }
+    details { margin-top: 14px; }
+    summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="/assets/icon.svg" alt="SchulwareAPI" />
+      <span>SchulwareAPI – Baselland (portal.sbl.ch)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span id="authBadge" class="badge warn">Nicht angemeldet</span>
+      <button id="logoutBtn" class="secondary hidden" onclick="logout()">Abmelden</button>
+      <a href="/" style="color:var(--muted); font-size:0.85rem; text-decoration:none;">Swagger Docs ↗</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>1. SBL-Anmeldung (portal.sbl.ch)</h2>
+      <div class="row">
+        <div class="field">
+          <label for="baseUrl">Portal-URL</label>
+          <input id="baseUrl" type="url" value="https://portal.sbl.ch" placeholder="https://portal.sbl.ch" />
+        </div>
+        <div class="field">
+          <label for="email">SBL-Benutzername</label>
+          <input id="email" type="text" autocomplete="username" placeholder="z.B. e230669" />
+        </div>
+        <div class="field">
+          <label for="password">Passwort</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <div class="field" style="max-width:150px;">
+          <label for="totpCode">2FA (optional)</label>
+          <input id="totpCode" type="text" placeholder="123456" />
+        </div>
+        <button onclick="login()">Anmelden</button>
+      </div>
+      <div style="margin-top:10px; display:flex; align-items:center; gap:8px;">
+        <input id="rememberCredentials" type="checkbox" checked style="width:auto; min-width:0;" />
+        <label for="rememberCredentials" style="margin:0; cursor:pointer;">Anmeldedaten im Browser speichern</label>
+      </div>
+      <div id="loginStatus" class="status-msg"></div>
+    </section>
+
+    <section class="card">
+      <h2>
+        2. Schülerdaten
+        <span style="font-size:0.82rem; font-weight:400; color:var(--muted);" id="userSummary"></span>
+      </h2>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="grades" onclick="loadPage('grades')">Noten</button>
+        <button class="tab-btn" data-tab="exams" onclick="loadPage('exams')">Prüfungen</button>
+        <button class="tab-btn" data-tab="schedule" onclick="loadPage('schedule')">Stundenplan</button>
+        <button class="tab-btn" data-tab="home" onclick="loadPage('home')">Start / Übersicht</button>
+      </div>
+
+      <div id="dataStatus" class="status-msg"></div>
+      <div id="dataOutput" class="table-wrap">
+        <p style="color:var(--muted); margin:0;">Bitte zuerst anmelden und oben eine Kategorie wählen.</p>
+      </div>
+
+      <details id="rawJsonWrap" class="hidden">
+        <summary>Rohe JSON-Antwort anzeigen</summary>
+        <pre id="rawJson"></pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "schulware_bl_ui_session";
+
+    let state = {
+      baseUrl: "https://portal.sbl.ch",
+      savedBaseUrl: "https://portal.sbl.ch",
+      savedEmail: "",
+      savedPassword: "",
+      rememberCredentials: true,
+      sessionId: null,
+      userId: null,
+      transId: null,
+      sessionCookies: null,
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateAuthUI();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch {}
+      document.getElementById("baseUrl").value = state.savedBaseUrl || state.baseUrl || "https://portal.sbl.ch";
+      if (state.savedEmail) document.getElementById("email").value = state.savedEmail;
+      if (state.savedPassword) document.getElementById("password").value = state.savedPassword;
+      document.getElementById("rememberCredentials").checked = state.rememberCredentials !== false;
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      const badge = document.getElementById("authBadge");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (state.sessionId) {
+        badge.textContent = "Angemeldet";
+        badge.className = "badge ok";
+        logoutBtn.classList.remove("hidden");
+      } else {
+        badge.textContent = "Nicht angemeldet";
+        badge.className = "badge warn";
+        logoutBtn.classList.add("hidden");
+      }
+    }
+
+    function logout() {
+      state.sessionId = null;
+      state.userId = null;
+      state.transId = null;
+      state.sessionCookies = null;
+      saveState();
+      document.getElementById("userSummary").textContent = "";
+      document.getElementById("dataOutput").innerHTML = '<p style="color:var(--muted); margin:0;">Abgemeldet.</p>';
+      document.getElementById("rawJsonWrap").classList.add("hidden");
+    }
+
+    function normalizeBaseUrl() {
+      let val = document.getElementById("baseUrl").value.trim().replace(/\/+$/, "");
+      if (val.toLowerCase().endsWith("/my.policy")) {
+        val = val.slice(0, -"/my.policy".length).replace(/\/+$/, "");
+        document.getElementById("baseUrl").value = val;
+      }
+      state.baseUrl = val;
+      saveState();
+      return val;
+    }
+
+    function showStatus(id, msg, type = "info") {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = `status-msg show ${type}`;
+    }
+
+    async function apiFetch(path, body, baseUrl) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Schulnetz-Base-Url": baseUrl,
+        },
+        body: JSON.stringify(body),
+      });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = text; }
+      if (!res.ok) {
+        const detail = typeof data === "object" && data?.detail ? JSON.stringify(data.detail) : text;
+        throw new Error(`HTTP ${res.status}: ${detail}`);
+      }
+      return data;
+    }
+
+    async function login() {
+      try {
+        const baseUrl = normalizeBaseUrl();
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const totp = document.getElementById("totpCode").value.trim() || null;
+        const remember = document.getElementById("rememberCredentials").checked;
+        if (!baseUrl || !email || !password) {
+          throw new Error("Bitte Portal-URL, Benutzername und Passwort eingeben.");
+        }
+        state.rememberCredentials = remember;
+        if (remember) {
+          state.savedBaseUrl = baseUrl;
+          state.savedEmail = email;
+          state.savedPassword = password;
+        } else {
+          state.savedEmail = "";
+          state.savedPassword = "";
+        }
+        saveState();
+
+        showStatus("loginStatus", "Anmeldung läuft...", "info");
+        const data = await apiFetch("/api/authenticate/login", {
+          schulnetz_base_url: baseUrl,
+          email,
+          password,
+          totp_code: totp,
+        }, baseUrl);
+
+        if (!data.success) throw new Error(data.message || "Login fehlgeschlagen.");
+        if (data.schulnetz_base_url) {
+          state.baseUrl = data.schulnetz_base_url;
+          document.getElementById("baseUrl").value = data.schulnetz_base_url;
+        }
+        state.sessionId = data.session_id || null;
+        state.userId = data.web_session_user_id || null;
+        state.transId = data.web_session_trans_id || null;
+        state.sessionCookies = Array.isArray(data.session_cookies)
+          ? Object.fromEntries(data.session_cookies.filter(c => c && c.name).map(c => [c.name, c.value]))
+          : null;
+        saveState();
+
+        if (!state.sessionId) {
+          throw new Error("Portal-Login erfolgreich, aber keine Schulnetz-Session gefunden.");
+        }
+        showStatus("loginStatus", "Erfolgreich angemeldet! Lade Noten...", "ok");
+        loadPage("grades");
+      } catch (err) {
+        showStatus("loginStatus", err.message, "err");
+      }
+    }
+
+    async function loadPage(page) {
+      document.querySelectorAll("[data-tab]").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === page);
+      });
+      if (!state.sessionId && !(state.sessionCookies && Object.keys(state.sessionCookies).length)) {
+        showStatus("dataStatus", "Bitte zuerst anmelden.", "err");
+        return;
+      }
+      try {
+        showStatus("dataStatus", `Lade "${page}"...`, "info");
+        const data = await apiFetch("/api/websession/scrape", {
+          session_id: state.sessionId || undefined,
+          id: state.userId || undefined,
+          transid: state.transId || undefined,
+          cookies: state.sessionCookies || undefined,
+          page,
+        }, normalizeBaseUrl());
+
+        document.getElementById("rawJson").textContent = JSON.stringify(data, null, 2);
+        document.getElementById("rawJsonWrap").classList.remove("hidden");
+
+        if (!data.success) {
+          showStatus("dataStatus", data.message || "Fehler beim Laden.", "err");
+          return;
+        }
+        showStatus("dataStatus", "Daten geladen.", "ok");
+        renderPage(page, data);
+      } catch (err) {
+        showStatus("dataStatus", err.message, "err");
+      }
+    }
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function renderGenericTable(rows) {
+      if (!rows.length) return `<p style="color:var(--muted); margin:0;">Keine Einträge vorhanden.</p>`;
+      const keys = Array.from(new Set(rows.flatMap(r => Object.keys(r || {}))));
+      return `<table>
+        <thead><tr>${keys.map(k => `<th>${esc(k)}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(r => `<tr>${keys.map(k => `<td>${esc(r?.[k] ?? "-")}</td>`).join("")}</tr>`).join("")}</tbody>
+      </table>`;
+    }
+
+    function renderPage(page, data) {
+      const out = document.getElementById("dataOutput");
+      if (page === "grades" && data.grades) {
+        if (data.grades.student) document.getElementById("userSummary").textContent = data.grades.student;
+        const rows = (data.grades.courses || []).flatMap(c => {
+          const exams = c.exams || [];
+          if (!exams.length) {
+            return [{ Fach: c.course || c.course_token || "-", Thema: "(noch keine Einzelnoten)", Datum: c.semester || "-", Note: "-", Gewicht: "-", Schnitt: c.average ?? "-" }];
+          }
+          return exams.map(g => ({
+            Fach: c.course || c.course_token || "-",
+            Thema: g.topic || "-",
+            Datum: g.date || "-",
+            Note: g.mark ?? "-",
+            Gewicht: g.weight ?? "-",
+            Schnitt: c.average ?? g.class_average ?? "-",
+          }));
+        });
+        if (!rows.length) {
+          out.innerHTML = `<p style="color:var(--muted); margin:0;">Keine Noten vorhanden.</p>`;
+          return;
+        }
+        out.innerHTML = `<table>
+          <thead><tr><th>Fach</th><th>Thema</th><th>Datum</th><th>Note</th><th>Gewicht</th><th>Schnitt</th></tr></thead>
+          <tbody>${rows.map(r => {
+            const val = parseFloat(r.Note);
+            const cls = !isNaN(val) ? (val >= 4.0 ? "good" : "bad") : "";
+            return `<tr>
+              <td>${esc(r.Fach)}</td><td>${esc(r.Thema)}</td><td>${esc(r.Datum)}</td>
+              <td><span class="grade-pill ${cls}">${esc(r.Note)}</span></td>
+              <td>${esc(r.Gewicht)}</td><td>${esc(r.Schnitt)}</td>
+            </tr>`;
+          }).join("")}</tbody>
+        </table>`;
+        return;
+      }
+
+      if (page === "exams" && Array.isArray(data.exams)) {
+        const nowIso = new Date().toISOString().slice(0, 16).replace("T", " ");
+        const upcoming = data.exams.filter(e => (e.start_date || "") >= nowIso);
+        const past = data.exams.filter(e => (e.start_date || "") < nowIso).reverse();
+        const toRow = e => ({ Datum: e.start_date || "-", Ende: e.end_date || "-", Prüfung: e.text || e.fachkuerzel || "-", Info: e.zimmer || "-", Kommentar: e.kommentar || "-" });
+        let html = "";
+        if (upcoming.length) html += `<h3>Anstehend (${upcoming.length})</h3>` + renderGenericTable(upcoming.map(toRow));
+        if (past.length) html += `<h3 style="margin-top:16px;">Vergangen (${past.length})</h3>` + renderGenericTable(past.map(toRow));
+        out.innerHTML = html || `<p style="color:var(--muted); margin:0;">Keine Prüfungen gefunden.</p>`;
+        return;
+      }
+
+      if (page === "schedule" && Array.isArray(data.schedule)) {
+        const lessons = data.schedule.filter(e => e.lehrerkuerzelname);
+        out.innerHTML = renderGenericTable(lessons.map(e => ({
+          Start: e.start_date || "-",
+          Ende: e.end_date || "-",
+          Fach: e.text || e.fachkuerzel || e.kurskuerzel || "-",
+          Zimmer: e.zimmer || e.zimmerkuerzel || "-",
+          Lehrperson: e.lehrerkuerzelname || "-",
+          Kommentar: e.kommentar || "-",
+        })));
+        return;
+      }
+
+      if (page === "home" && data.home) {
+        let html = "";
+        for (const [title, kv] of Object.entries(data.home.key_value_blocks || {})) {
+          html += `<h3>${esc(title)}</h3><table><tbody>${Object.entries(kv).map(([k, v]) => `<tr><th style="width:220px;">${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table>`;
+        }
+        for (const t of (data.home.tables || [])) {
+          if (t.name) html += `<h3 style="margin-top:16px;">${esc(t.name)}</h3>`;
+          html += renderGenericTable(t.rows || []);
+        }
+        out.innerHTML = html || `<p style="color:var(--muted); margin:0;">Keine Übersichtsdaten gefunden.</p>`;
+        return;
+      }
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
